@@ -188,8 +188,8 @@ class Vec2(NamedTuple):
 
 
 def search[T](
-    neighbors: Callable[[T], Iterable[T]],
     start: Iterable[T],
+    neighbors: Callable[[T], Iterable[T]],
     kind: Literal["dfs", "bfs", "heap"] = "dfs",
     end: Callable[[T], bool] = lambda _: False,
     filter: Callable[[T], bool] = lambda _: False,
@@ -198,10 +198,10 @@ def search[T](
 
     Parameters
     ----------
-    neighbors: Callable[[T], Iterable[T]]
-        A function to generate neighbors of a node.
     start : Iterable[T]
         Initial starting nodes.
+    neighbors: Callable[[T], Iterable[T]]
+        A function to generate neighbors of a node.
     kind : Literal["dfs", "bfs", "heap"], default: "dfs"
         The type of search.
     end : Callable[[T], bool], default: (T) -> False
