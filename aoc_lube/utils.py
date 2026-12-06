@@ -206,7 +206,7 @@ def search[T](
         The type of search.
     end : Callable[[T], bool], default: (T) -> False
         Optional function to end search if it returns True.
-    filter : None | Callable[[T], bool], default: (T) -> False
+    filter : Callable[[T], bool], default: (T) -> False
         Optional filter to exclude nodes from the search.
 
     """
