@@ -193,7 +193,7 @@ def search[T](
     kind: Literal["dfs", "bfs", "heap"] = "dfs",
     end: Callable[[T], bool] = lambda _: False,
     filter: Callable[[T], bool] = lambda _: False,
-) -> set[T]:
+) -> dict[T, int]:
     """Perform a depth-first, breadth-first, or heap-based search.
 
     Parameters
@@ -223,22 +223,23 @@ def search[T](
         stack_add = lambda n: heappush(stack, n)  # noqa: E731
         stack_pop = lambda: heappop(stack)  # noqa: E731
 
-    visited = set()
+    visited = {}
 
     for node in start:
         if node not in visited:
             stack_add(node)
-            visited.add(node)
+            visited[node] = 0
 
     while stack:
-        for node in neighbors(stack_pop()):
+        old = stack_pop()
+        for node in neighbors(old):
             if filter(node):
                 continue
             if end(node):
                 return visited
             if node not in visited:
                 stack_add(node)
-                visited.add(node)
+                visited[node] = visited[old] + 1
 
     return visited
 
