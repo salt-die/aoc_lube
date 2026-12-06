@@ -16,16 +16,14 @@ from . import utils
 
 __all__ = ["fetch", "setup_dir", "submit", "utils"]
 
-__version__ = "1.3.5"
+__version__ = "1.3.6"
 
 CONFIG_DIR = Path.home() / ".aoc_lube"
 if not CONFIG_DIR.exists():
     CONFIG_DIR.mkdir()
 
 HEADERS = {
-    "User-Agent": (
-        f"github.com/salt-die/aoc_lube v{__version__} by salt-die@protonmail.com"
-    ),
+    "User-Agent": (f"github.com/salt-die/aoc_lube v{__version__} by salt-die@protonmail.com"),
 }
 SUBMISSIONS_FILE = "submissions.toml"
 TEMPLATE_FILE = Path(__file__).parent / "code_template.txt"
@@ -165,8 +163,7 @@ def submit(
 
     if answer in current:
         print(
-            f"Solution {answer} to part {part} has already been submitted,"
-            " response was:",
+            f"Solution {answer} to part {part} has already been submitted," " response was:",
         )
         _pretty_print(current[answer])
         return
@@ -203,8 +200,7 @@ def submit(
                 print(HIDE_CURSOR)
                 while timeout > 0:
                     print(
-                        f"Waiting {BOLD}{YELLOW}{timeout}{RESET} seconds to "
-                        "retry...".ljust(50),
+                        f"Waiting {BOLD}{YELLOW}{timeout}{RESET} seconds to " "retry...".ljust(50),
                         end="\r",
                     )
                     timeout -= 1

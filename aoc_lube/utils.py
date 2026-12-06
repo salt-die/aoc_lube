@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import re
+from collections import deque
 from collections.abc import Iterable, Iterator, ValuesView
 from itertools import chain, islice, tee, zip_longest
 from math import log10, prod
-from typing import Final, Literal, NamedTuple, Self, overload
+from typing import Callable, Final, Literal, NamedTuple, Self, overload
 
 import networkx as nx
 import numpy as np
@@ -172,9 +173,7 @@ class Vec2(NamedTuple):
         return 0 <= y - oy < h and 0 <= x - ox < w
 
     @classmethod
-    def iter_rect(
-        cls, size: tuple[int, int], pos: tuple[int, int] = (0, 0)
-    ) -> Iterator[Self]:
+    def iter_rect(cls, size: tuple[int, int], pos: tuple[int, int] = (0, 0)) -> Iterator[Self]:
         """Generate all points in some rect."""
         h, w = size
         oy, ox = pos
@@ -187,23 +186,85 @@ class Vec2(NamedTuple):
         return (pos + self for pos in GRID_NEIGHBORHOODS[neighborhood])
 
 
-# fmt: off
+class Search[T]:
+    """A depth-first or breadth-first search.
+
+    Parameters
+    ----------
+    dfs : bool
+        Whether to use depth-first search (DFS) or breadth-first search (BFS).
+    filter : None | Callable[[T], bool]
+        Optional filter to exclude items from the search.
+
+    Methods
+    -------
+    push(item: T) -> None
+        Add an item to the search.
+    pop() -> T
+        Remove and return the next item from the search.
+
+    """
+
+    def __init__(self, dfs: bool = True, filter: None | Callable[[T], bool] = None) -> None:
+        self._stack: list[T] | deque[T]
+        if dfs:
+            self._stack = []
+        else:
+            self._stack = deque()
+        self._seen: set[T] = set()
+        self._filter = filter
+        """Optional filter to exclude items from the search."""
+
+    def push(self, item: T) -> None:
+        """Add an item to the search."""
+        if self._filter is not None and not self._filter(item):
+            return
+
+        if item not in self._seen:
+            self._stack.append(item)
+            self._seen.add(item)
+
+    def pop(self) -> T:
+        """Remove and return the next item from the search."""
+        if isinstance(self._stack, deque):
+            return self._stack.popleft()
+        return self._stack.pop()
+
+    def __bool__(self):
+        return len(self._stack) > 0
+
+
 GRID_NEIGHBORHOODS: Final = {
-    4: (Vec2( 0,  1), Vec2( 0, -1), Vec2( 1,  0), Vec2(-1,  0)),
-    5: (Vec2( 0,  1), Vec2( 0, -1), Vec2( 1,  0), Vec2(-1,  0),
-        Vec2( 0,  0),
+    4: (Vec2(0, 1), Vec2(0, -1), Vec2(1, 0), Vec2(-1, 0)),
+    5: (
+        Vec2(0, 1),
+        Vec2(0, -1),
+        Vec2(1, 0),
+        Vec2(-1, 0),
+        Vec2(0, 0),
     ),
     8: (
-        Vec2( 0,  1), Vec2( 0, -1), Vec2( 1,  0), Vec2(-1,  0),
-        Vec2( 1,  1), Vec2(-1, -1), Vec2( 1, -1), Vec2(-1,  1),
+        Vec2(0, 1),
+        Vec2(0, -1),
+        Vec2(1, 0),
+        Vec2(-1, 0),
+        Vec2(1, 1),
+        Vec2(-1, -1),
+        Vec2(1, -1),
+        Vec2(-1, 1),
     ),
     9: (
-        Vec2( 0,  1), Vec2( 0, -1), Vec2( 1,  0), Vec2(-1,  0),
-        Vec2( 1,  1), Vec2(-1, -1), Vec2( 1, -1), Vec2(-1,  1),
-        Vec2( 0,  0),
+        Vec2(0, 1),
+        Vec2(0, -1),
+        Vec2(1, 0),
+        Vec2(-1, 0),
+        Vec2(1, 1),
+        Vec2(-1, -1),
+        Vec2(1, -1),
+        Vec2(-1, 1),
+        Vec2(0, 0),
     ),
 }
-# fmt: on
 
 
 def chinese_remainder_theorem(moduli: list[int], residues: list[int]) -> int:
@@ -315,9 +376,7 @@ def extract_maze(
     maze = np.array([list(line + " " * (max_width - len(line))) for line in lines])
 
     if largest_component:
-        G.remove_nodes_from(
-            G.nodes - max(nx.connected_components(G), key=lambda g: len(g))
-        )
+        G.remove_nodes_from(G.nodes - max(nx.connected_components(G), key=lambda g: len(g)))
 
     return maze, G, points
 
@@ -409,18 +468,14 @@ def shiftmod(n: int, m: int, shift: int = 1) -> int:
     return (n - shift) % m + shift
 
 
-def sliding_window[T](
-    iterable: Iterable[T], length: int = 2
-) -> Iterator[tuple[T, ...]]:
+def sliding_window[T](iterable: Iterable[T], length: int = 2) -> Iterator[tuple[T, ...]]:
     """Return a sliding window over an iterable."""
     its = (islice(it, i, None) for i, it in enumerate(tee(iterable, length)))
 
     return zip(*its)
 
 
-def sliding_window_cycle[T](
-    iterable: Iterable[T], length: int = 2
-) -> Iterator[tuple[T, ...]]:
+def sliding_window_cycle[T](iterable: Iterable[T], length: int = 2) -> Iterator[tuple[T, ...]]:
     """Return a sliding window over an iterable that wraps around."""
     it = iter(iterable)
     start = tuple(islice(it, length - 1))
