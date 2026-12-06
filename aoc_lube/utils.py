@@ -196,6 +196,15 @@ class Search[T]:
     filter : None | Callable[[T], bool]
         Optional filter to exclude items from the search.
 
+    Attributes
+    ----------
+    stack : list[T] | deque[T]
+        The stack of items to be searched. Type is determined by ``dfs``.
+    seen : set[T]
+        The set of items that have already been seen.
+    filter : None | Callable[[T], bool]
+        Optional filter to exclude items from the search.
+
     Methods
     -------
     push(item: T) -> None
@@ -206,32 +215,32 @@ class Search[T]:
     """
 
     def __init__(self, dfs: bool = True, filter: None | Callable[[T], bool] = None) -> None:
-        self._stack: list[T] | deque[T]
+        self.stack: list[T] | deque[T]
         if dfs:
-            self._stack = []
+            self.stack = []
         else:
-            self._stack = deque()
-        self._seen: set[T] = set()
-        self._filter = filter
+            self.stack = deque()
+        self.seen: set[T] = set()
+        self.filter = filter
         """Optional filter to exclude items from the search."""
 
     def push(self, item: T) -> None:
         """Add an item to the search."""
-        if self._filter is not None and not self._filter(item):
+        if self.filter is not None and not self.filter(item):
             return
 
-        if item not in self._seen:
-            self._stack.append(item)
-            self._seen.add(item)
+        if item not in self.seen:
+            self.stack.append(item)
+            self.seen.add(item)
 
     def pop(self) -> T:
         """Remove and return the next item from the search."""
-        if isinstance(self._stack, deque):
-            return self._stack.popleft()
-        return self._stack.pop()
+        if isinstance(self.stack, deque):
+            return self.stack.popleft()
+        return self.stack.pop()
 
     def __bool__(self):
-        return len(self._stack) > 0
+        return len(self.stack) > 0
 
 
 GRID_NEIGHBORHOODS: Final = {
