@@ -191,6 +191,8 @@ class Search[T]:
 
     Parameters
     ----------
+    initial_items : Iterable[T]
+        Initial items to add to the search.
     dfs : bool
         Whether to use depth-first search (DFS) or breadth-first search (BFS).
     filter : None | Callable[[T], bool]
@@ -214,7 +216,13 @@ class Search[T]:
 
     """
 
-    def __init__(self, dfs: bool = True, filter: None | Callable[[T], bool] = None) -> None:
+    def __init__(
+        self,
+        *,
+        initial_items: Iterable[T] = (),
+        dfs: bool = True,
+        filter: None | Callable[[T], bool] = None,
+    ) -> None:
         self.stack: list[T] | deque[T]
         if dfs:
             self.stack = []
@@ -224,9 +232,12 @@ class Search[T]:
         self.filter = filter
         """Optional filter to exclude items from the search."""
 
+        for item in initial_items:
+            self.push(item)
+
     def push(self, item: T) -> None:
         """Add an item to the search."""
-        if self.filter is not None and not self.filter(item):
+        if self.filter is not None and self.filter(item):
             return
 
         if item not in self.seen:
