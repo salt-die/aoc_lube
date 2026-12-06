@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import deque
 from collections.abc import Iterable, Iterator, ValuesView
+from heapq import heappop, heappush
 from itertools import chain, islice, tee, zip_longest
 from math import log10, prod
 from typing import Callable, Final, Literal, NamedTuple, Self, overload
@@ -187,68 +188,107 @@ class Vec2(NamedTuple):
 
 
 class Search[T]:
-    """A depth-first or breadth-first search.
+    """A depth-first, breadth-first, or heap-based search.
 
     Parameters
     ----------
-    initial_items : Iterable[T]
-        Initial items to add to the search.
-    dfs : bool
-        Whether to use depth-first search (DFS) or breadth-first search (BFS).
+    initial_nodes : Iterable[T]
+        Initial nodes to add to the search.
+    kind : Literal["dfs", "bfs", "heap"] = "dfs"
+        The type of search.
     filter : None | Callable[[T], bool]
-        Optional filter to exclude items from the search.
+        Optional filter to exclude nodes from the search.
 
     Attributes
     ----------
     stack : list[T] | deque[T]
-        The stack of items to be searched. Type is determined by ``dfs``.
+        The stack of nodes to be searched. Type is determined by ``kind``.
     seen : set[T]
-        The set of items that have already been seen.
+        The set of nodes that have already been seen.
     filter : None | Callable[[T], bool]
-        Optional filter to exclude items from the search.
+        Optional filter to exclude nodes from the search.
 
     Methods
     -------
-    push(item: T) -> None
-        Add an item to the search.
-    pop() -> T
-        Remove and return the next item from the search.
+    push(node)
+        Add an node to the search.
+    pop()
+        Remove and return the next node from the search.
+    search(neighbors, start=(), destination=None)
+        Search exhaustively through the search space defined by ``neighbors`` until ``destination``
+        is reached.
 
     """
 
     def __init__(
         self,
         *,
-        initial_items: Iterable[T] = (),
-        dfs: bool = True,
+        initial_nodes: Iterable[T] = (),
+        kind: Literal["dfs", "bfs", "heap"] = "dfs",
         filter: None | Callable[[T], bool] = None,
     ) -> None:
+        self._kind = kind
         self.stack: list[T] | deque[T]
-        if dfs:
-            self.stack = []
-        else:
+        if kind == "bfs":
             self.stack = deque()
+        else:
+            self.stack = []
         self.seen: set[T] = set()
         self.filter = filter
-        """Optional filter to exclude items from the search."""
+        """Optional filter to exclude nodes from the search."""
 
-        for item in initial_items:
-            self.push(item)
+        for node in initial_nodes:
+            self.push(node)
 
-    def push(self, item: T) -> None:
-        """Add an item to the search."""
-        if self.filter is not None and self.filter(item):
+    def push(self, node: T) -> None:
+        """Add an node to the search."""
+        if self.filter is not None and self.filter(node):
             return
 
-        if item not in self.seen:
-            self.stack.append(item)
-            self.seen.add(item)
+        if node not in self.seen:
+            if self._kind == "heap":
+                heappush(self.stack, node)  # type: ignore
+            else:
+                self.stack.append(node)
+            self.seen.add(node)
 
     def pop(self) -> T:
         """Remove and return the next item from the search."""
-        if isinstance(self.stack, deque):
-            return self.stack.popleft()
-        return self.stack.pop()
+        if self._kind == "dfs":
+            return self.stack.pop()
+
+        if self._kind == "bfs":
+            return self.stack.popleft()  # type: ignore
+
+        return heappop(self.stack)  # type: ignore
+
+    def search(
+        self,
+        neighbors: Callable[[T], Iterable[T]],
+        start: Iterable[T] = (),
+        destination: Callable[[T], bool] | None = None,
+    ) -> None:
+        """Search exhaustively through the search space defined by ``neighbors`` until
+        ``destination`` is reached.
+
+        Parameters
+        ----------
+        neighbors : Callable[[T], Iterable[T]]
+            A function that returns the neighbors of a given node.
+        start : Iterable[T]
+            Optional starting nodes.
+        destination : Callable[[T], bool] | None
+            If given, stop the search when the function returns True for a given node.
+
+        """
+        for nodes in start:
+            self.push(nodes)
+
+        while self:
+            for neighbor in neighbors(self.pop()):
+                if destination is not None and destination(neighbor):
+                    return
+                self.push(neighbor)
 
     def __bool__(self):
         return len(self.stack) > 0
