@@ -8,7 +8,7 @@ from collections.abc import Iterable, Iterator, ValuesView
 from heapq import heappop, heappush
 from itertools import chain, islice, tee, zip_longest
 from math import log10, prod
-from typing import Callable, Final, Literal, NamedTuple, Self, overload
+from typing import Callable, Final, Literal, Self, overload
 
 import networkx as nx
 import numpy as np
@@ -122,23 +122,55 @@ class UnionFind[T]:
             self._components[b_root] |= self._components.pop(a_root)
 
 
-class Vec2(NamedTuple):
+type Vec2Like = Vec2 | tuple[float, float]
+
+
+class Vec2[T: (int, float)]:
     """A 2D point."""
 
-    y: int
-    x: int
+    def __init__(self, y: float, x: float):
+        self.y = y
+        self.x = x
 
-    def __add__(self, other: int | tuple[int, int]) -> Vec2:  # type: ignore
+    def __iter__(self):
+        yield self.y
+        yield self.x
+
+    def __repr__(self):
+        return f"{type(self).__name__}(y={self.y}, x={self.x})"
+
+    def __str__(self):
+        """Return a string representation suitable (int-ified and without parens) for an AoC
+        answer.
+        """
+        y, x = self
+        return f"{int(y)},{int(x)}"
+
+    def __add__(self, other: T | Vec2Like) -> Vec2:
         y1, x1 = self
-        if isinstance(other, int):
+        if isinstance(other, (int, float)):
             return Vec2(y1 + other, x1 + other)
         y2, x2 = other
         return Vec2(y1 + y2, x1 + x2)
 
-    def __sub__(self, other: int | tuple[int, int]) -> Vec2:
+    def __radd__(self, other: T | Vec2Like) -> Vec2:
         y1, x1 = self
-        if isinstance(other, int):
+        if isinstance(other, (int, float)):
+            return Vec2(other + y1, other + x1)
+        y2, x2 = other
+        return Vec2(y2 + y1, x2 + x1)
+
+    def __sub__(self, other: T | Vec2Like) -> Vec2:
+        y1, x1 = self
+        if isinstance(other, (int, float)):
             return Vec2(y1 - other, x1 - other)
+        y2, x2 = other
+        return Vec2(y1 - y2, x1 - x2)
+
+    def __rsub__(self, other: T | Vec2Like) -> Vec2:
+        y1, x1 = self
+        if isinstance(other, (int, float)):
+            return Vec2(other - y1, other - x1)
         y2, x2 = other
         return Vec2(y1 - y2, x1 - x2)
 
@@ -146,18 +178,61 @@ class Vec2(NamedTuple):
         y, x = self
         return Vec2(-y, -x)
 
-    def __mul__(self, n: int) -> Vec2:  # type: ignore
-        y, x = self
-        return Vec2(n * y, n * x)
+    def __mul__(self, other: T | Vec2Like) -> Vec2:
+        y1, x1 = self
+        if isinstance(other, (int, float)):
+            return Vec2(y1 * other, x1 * other)
+        y2, x2 = other
+        return Vec2(y1 * y2, x1 * x2)
 
-    def __floordiv__(self, n: int) -> Vec2:
-        y, x = self
-        return Vec2(y // n, x // n)
+    def __rmul__(self, other: T | Vec2Like) -> Vec2:
+        y1, x1 = self
+        if isinstance(other, (int, float)):
+            return Vec2(other * y1, other * x1)
+        y2, x2 = other
+        return Vec2(y2 * y1, x2 * x1)
 
-    def __abs__(self) -> int:
-        """Length of vec with manhattan metric."""
+    def __floordiv__(self, other: T | Vec2Like) -> Vec2:
+        y1, x1 = self
+        if isinstance(other, (int, float)):
+            return Vec2(y1 // other, x1 // other)
+        y2, x2 = other
+        return Vec2(y1 // y2, x1 // x2)
+
+    def __rfloordiv__(self, other: T | Vec2Like) -> Vec2:
+        y1, x1 = self
+        if isinstance(other, (int, float)):
+            return Vec2(other // y1, other // x1)
+        y2, x2 = other
+        return Vec2(y2 // y1, x2 // x1)
+
+    def __truediv__(self, other: T | Vec2Like) -> Vec2:
+        y1, x1 = self
+        if isinstance(other, (int, float)):
+            return Vec2(y1 / other, x1 / other)
+        y2, x2 = other
+        return Vec2(y1 / y2, x1 / x2)
+
+    def __rtruediv__(self, other: T | Vec2Like) -> Vec2:
+        y1, x1 = self
+        if isinstance(other, (int, float)):
+            return Vec2(other / y1, other / x1)
+        y2, x2 = other
+        return Vec2(y2 / y1, x2 / x1)
+
+    def __abs__(self) -> Vec2:
         y, x = self
-        return abs(y) + abs(x)
+        return Vec2(y, x)
+
+    def distance(self, other: Vec2Like) -> float:
+        """Distance to other."""
+        y1, x1 = self
+        y2, x2 = other
+        return ((y2 - y1) ** 2 + (x2 - x1) ** 2) ** 0.5
+
+    def length(self) -> float:
+        """Length of vector."""
+        return self.distance((0, 0))
 
     def rotate(self, clockwise: bool = True) -> Vec2:
         """Rotate vector 90 degrees."""
@@ -166,7 +241,7 @@ class Vec2(NamedTuple):
             return Vec2(x, -y)
         return Vec2(-x, y)
 
-    def inbounds(self, size: tuple[int, int], pos: tuple[int, int] = (0, 0)) -> bool:
+    def inbounds(self, size: tuple[int, int], pos: Vec2Like = (0, 0)) -> bool:
         """Return whether vec is within some rect."""
         y, x = self
         h, w = size
@@ -174,7 +249,7 @@ class Vec2(NamedTuple):
         return 0 <= y - oy < h and 0 <= x - ox < w
 
     @classmethod
-    def iter_rect(cls, size: tuple[int, int], pos: tuple[int, int] = (0, 0)) -> Iterator[Self]:
+    def iter_rect(cls, size: tuple[int, int], pos: Vec2Like = (0, 0)) -> Iterator[Self]:
         """Generate all points in some rect."""
         h, w = size
         oy, ox = pos
