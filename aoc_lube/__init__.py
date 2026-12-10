@@ -12,9 +12,7 @@ import bs4
 import requests
 import tomlkit
 
-from . import utils
-
-__all__ = ["fetch", "setup_dir", "submit", "utils"]
+__all__ = ["fetch", "setup_dir", "submit"]
 
 __version__ = "1.3.6"
 
