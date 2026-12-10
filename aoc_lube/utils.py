@@ -5,10 +5,11 @@ from __future__ import annotations
 import re
 from collections import deque
 from collections.abc import Iterable, Iterator, ValuesView
+from dataclasses import dataclass
 from heapq import heappop, heappush
 from itertools import chain, islice, tee, zip_longest
 from math import log10, prod
-from typing import Callable, Final, Literal, Self, overload
+from typing import Callable, Final, Generator, Literal, Self, overload
 
 import networkx as nx
 import numpy as np
@@ -125,19 +126,16 @@ class UnionFind[T]:
 type Vec2Like = Vec2 | tuple[float, float]
 
 
+@dataclass(frozen=True)
 class Vec2[T: (int, float)]:
     """A 2D point."""
 
-    def __init__(self, y: float, x: float):
-        self.y = y
-        self.x = x
+    y: T
+    x: T
 
-    def __iter__(self):
+    def __iter__(self) -> Generator[T]:
         yield self.y
         yield self.x
-
-    def __repr__(self):
-        return f"{type(self).__name__}(y={self.y}, x={self.x})"
 
     def __str__(self):
         """Return a string representation suitable (int-ified and without parens) for an AoC
@@ -257,7 +255,7 @@ class Vec2[T: (int, float)]:
             for x in range(w):
                 yield cls(y + oy, x + ox)
 
-    def adj(self, neighborhood: Literal[4, 5, 8, 9] = 4) -> Iterator[Vec2]:
+    def adj(self, neighborhood: Literal[4, 5, 8, 9] = 4) -> Iterator[Vec2[T]]:
         """Yield adjacent points given by neighborhood."""
         return (pos + self for pos in GRID_NEIGHBORHOODS[neighborhood])
 
@@ -268,7 +266,7 @@ def search[T](
     kind: Literal["dfs", "bfs", "heap"] = "dfs",
     end: Callable[[T], bool] = lambda _: False,
     filter: Callable[[T], bool] = lambda _: False,
-) -> dict[T, int]:
+) -> tuple[T | None, dict[T, int]]:
     """Perform a depth-first, breadth-first, or heap-based search.
 
     Parameters
@@ -311,12 +309,12 @@ def search[T](
             if filter(node):
                 continue
             if end(node):
-                return visited
-            if node not in visited:
+                return (node, visited)
+            if node not in visited or visited[node] > visited[old] + 1:
                 stack_add(node)
                 visited[node] = visited[old] + 1
 
-    return visited
+    return (None, visited)
 
 
 GRID_NEIGHBORHOODS: Final = {
