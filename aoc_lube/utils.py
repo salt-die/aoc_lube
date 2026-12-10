@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from heapq import heappop, heappush
 from itertools import chain, islice, tee, zip_longest
 from math import log10, prod
-from typing import Callable, Final, Generator, Literal, Self, overload
+from typing import Callable, Final, Generator, Literal, overload
 
 import networkx as nx
 import numpy as np
@@ -123,7 +123,7 @@ class UnionFind[T]:
             self._components[b_root] |= self._components.pop(a_root)
 
 
-type Vec2Like = Vec2 | tuple[float, float]
+type Vec2Like[T: (int, float)] = Vec2[T] | tuple[T, T]
 
 
 @dataclass(frozen=True)
@@ -247,7 +247,7 @@ class Vec2[T: (int, float)]:
         return 0 <= y - oy < h and 0 <= x - ox < w
 
     @classmethod
-    def iter_rect(cls, size: tuple[int, int], pos: Vec2Like = (0, 0)) -> Iterator[Self]:
+    def iter_rect(cls, size: tuple[int, int], pos: Vec2Like[T] = (0, 0)) -> Iterator[Vec2[T]]:
         """Generate all points in some rect."""
         h, w = size
         oy, ox = pos
